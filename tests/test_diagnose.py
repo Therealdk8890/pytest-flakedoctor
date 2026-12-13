@@ -778,16 +778,9 @@ def test_order_latent_flake_caught_by_counterfactual():
     """Regression: a victim with an independent latent flake (fails alone too)
     must not be misdiagnosed as order-dependent."""
     prefix = _order_prefix_with(POLLUTER)
-    # victim_alone_fails=True: the counterfactual (victim alone) will fail.
-    runner = OrderRunner(victim_alone_fails=True)
-
-    # Baseline would be mixed if it fails alone; force a quiet-ish baseline by
-    # having it pass alone until the counterfactual — model a low-rate flake.
-    seq = {"n": 0}
 
     def latent_runner(probe, timeout):
         if len(probe.nodeids) == 1:
-            seq["n"] += 1
             # Passes during baseline, fails during the counterfactual phase.
             failed = probe.label.startswith("order: counterfactual")
             return _order_victim_record(probe.label, VICTIM, failed)

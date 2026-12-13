@@ -19,7 +19,7 @@ from __future__ import annotations
 import os
 import time
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Callable
 
 from ._axes import ALL_AXES, HASHSEED, AxisValue, merge, order_repro_command, repro_command

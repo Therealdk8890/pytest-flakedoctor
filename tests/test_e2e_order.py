@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent / "src"
@@ -96,6 +95,7 @@ def test_order_repro_reproduces_the_failure(tmp_path):
     proc = _pytest(
         tmp_path, ["test_suite.py", "--doctor", "--doctor-json", str(report), "-p", "no:randomly"]
     )
+    assert report.exists(), proc.stdout + proc.stderr
     payload = json.loads(report.read_text())
     blob = payload["repro"]["blob"]
 
