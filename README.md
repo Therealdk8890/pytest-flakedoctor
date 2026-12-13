@@ -1,12 +1,26 @@
 # pytest-flakedoctor
 
-**Every other tool retries your flaky test. flakedoctor tells you *why* it's
-flaky — and hands you a command that makes it fail every time.**
+**Diagnose a flaky pytest test and get a command to reproduce the failure.**
 
-Point it at a test that fails one run in twenty. It re-runs the test in fresh
-subprocesses under controlled perturbation, bisects which axis of
-nondeterminism triggers the failure, verifies the repro statistically, checks
-the counterfactual, and prints this:
+On Python 3.10+, try the [included hash-order example](examples/demo_flaky.py)
+in a fresh environment.
+
+```sh
+git clone https://github.com/Therealdk8890/pytest-flakedoctor.git
+cd pytest-flakedoctor
+python -m pip install .
+python -m pytest examples/demo_flaky.py::test_invoice_ids_stable --doctor
+```
+
+The test assumes a particular set iteration order. Look for a hash seed that
+triggers the failure and compare it with the passing seed. Run the printed
+command again after fixing the assertion. Results depend on the interpreter
+and the trials, and some failures remain inconclusive.
+
+## Example diagnosis
+
+Flakedoctor runs fresh subprocesses and checks whether changing one condition
+can explain the failures. A report for a similar test might look like this.
 
 ```
 ━━━ flakedoctor ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -35,9 +49,6 @@ the counterfactual, and prints this:
    PYTHONHASHSEED=2 pytest "test_billing.py::test_invoice_ids_stable"
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
-
-Three minutes ago this failed once a week. Now it fails on demand. Paste the
-command into the bug report and fix it.
 
 ## Install
 
