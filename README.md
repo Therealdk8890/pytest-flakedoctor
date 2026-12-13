@@ -2,7 +2,17 @@
 
 **Diagnose a flaky pytest test and get a command to reproduce the failure.**
 
-On Python 3.10+, try the [included hash-order example](examples/demo_flaky.py)
+With Python 3.10+, install the plugin in your project's test environment.
+Replace the example node ID with the test that fails intermittently in CI.
+
+```sh
+python -m pip install pytest-flakedoctor
+python -m pytest tests/test_billing.py::test_invoice_ids_stable --doctor
+```
+
+## Reproduce a flaky test from scratch
+
+To try it without your own test suite, run the [included hash-order example](examples/demo_flaky.py)
 in a fresh environment.
 
 ```sh

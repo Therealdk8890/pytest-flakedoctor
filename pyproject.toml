@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pytest-flakedoctor"
 version = "0.1.2"
-description = "The flaky-test doctor: diagnoses WHY a test is flaky and hands you a deterministic reproduction"
+description = "Diagnose flaky pytest tests and reproduce failures caused by test order, random seeds, timing and other sources of nondeterminism."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -42,6 +42,7 @@ classifiers = [
 dependencies = ["pytest>=7", "hermetic-sandbox>=0.1"]
 
 [project.urls]
+"Example test" = "https://github.com/Therealdk8890/pytest-flakedoctor/blob/main/examples/demo_flaky.py"
 Homepage = "https://github.com/Therealdk8890/pytest-flakedoctor"
 Repository = "https://github.com/Therealdk8890/pytest-flakedoctor"
 Changelog = "https://github.com/Therealdk8890/pytest-flakedoctor/blob/main/CHANGELOG.md"
