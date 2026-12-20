@@ -14,13 +14,7 @@ from flakedoctor._axes import repro_command
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 
-from _support import pytest_argv  # noqa: E402  (tests dir is on sys.path)
-
-FLAKY_BODY = '''\
-def test_first_fruit():
-    fruits = {"apple", "banana", "cherry", "date", "elderberry", "fig"}
-    assert next(iter(fruits)) not in {"apple", "banana", "elderberry"}
-'''
+from _support import HASHSEED_FLAKY, pin_hashseed_samples, pytest_argv  # noqa: E402
 
 STABLE_BODY = "def test_ok():\n    assert True\n"
 
@@ -78,7 +72,8 @@ def test_repro_command_is_pasteable_from_the_invocation_directory(tmp_path):
     (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
     tests_dir = tmp_path / "tests"
     tests_dir.mkdir()
-    (tests_dir / "test_f.py").write_text(FLAKY_BODY, encoding="utf-8")
+    (tests_dir / "test_f.py").write_text(HASHSEED_FLAKY, encoding="utf-8")
+    pin_hashseed_samples(tmp_path)
     report = tmp_path / "out.json"
 
     proc = _run_pytest(
@@ -250,7 +245,8 @@ def test_repro_command_carries_blob_and_survives_quoting():
 
 def test_flaky_test_still_diagnosed_end_to_end(tmp_path):
     """The headline behavior must survive all the robustness fixes."""
-    (tmp_path / "test_f.py").write_text(FLAKY_BODY, encoding="utf-8")
+    pin_hashseed_samples(tmp_path)
+    (tmp_path / "test_f.py").write_text(HASHSEED_FLAKY, encoding="utf-8")
     report = tmp_path / "out.json"
 
     proc = _run_pytest(
