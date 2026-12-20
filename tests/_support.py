@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import sys
 from importlib.metadata import entry_points
+from pathlib import Path
 
 
 def _plugin_autoloads() -> bool:
@@ -34,3 +35,48 @@ def plugin_load_args() -> list[str]:
 def pytest_argv(*args: str) -> list[str]:
     """A ``python -m pytest ...`` argv that loads the plugin exactly once."""
     return [sys.executable, "-m", "pytest", *plugin_load_args(), *args]
+
+
+HASHSEED_FLAKY = '''\
+def test_first_fruit():
+    fruits = {"apple", "banana", "cherry", "date", "elderberry", "fig"}
+    assert next(iter(fruits)) not in {"apple", "banana", "elderberry"}
+'''
+
+
+def pin_hashseed_samples(directory: Path) -> None:
+    """Make unseeded E2E probes sample both real outcomes, without faking results.
+
+    On supported CPython versions seed 0 fails this corpus and seed 2 passes
+    it. The test parent replaces only explicitly unset child seeds, cycling
+    within each phase. The actual subprocess runner, explicit sweep seeds,
+    confirmation, counterfactuals, and printed reproduction command are unchanged.
+    """
+    (directory / "conftest.py").write_text(
+        """\
+from collections import defaultdict
+from dataclasses import replace
+from itertools import cycle
+from unittest.mock import patch
+
+import pytest
+from flakedoctor._runner import SubprocessRunner
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_protocol(item, nextitem):
+    samples = defaultdict(lambda: cycle(("0", "2")))
+    run = SubprocessRunner.run
+
+    def with_sample(runner, probe, timeout):
+        if "PYTHONHASHSEED" in probe.env and probe.env["PYTHONHASHSEED"] is None:
+            probe = replace(probe, env={
+                **probe.env, "PYTHONHASHSEED": next(samples[probe.label])
+            })
+        return run(runner, probe, timeout)
+
+    with patch.object(SubprocessRunner, "run", with_sample):
+        return (yield)
+""",
+        encoding="utf-8",
+    )

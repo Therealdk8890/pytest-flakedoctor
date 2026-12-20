@@ -3,27 +3,13 @@
 These tests spawn a parent pytest which spawns diagnostic children, exactly
 as a user would. They are the slowest tests in the suite (~1-2 minutes total).
 
-The hashseed corpus is calibrated to be attributable on BOTH string-hash
-algorithms CPython ships: siphash24 (<=3.10) and siphash13 (>=3.11). With the
-fruit set and failing subset below, PYTHONHASHSEED=0 puts a *failing* element
-first on both ("elderberry" on 3.10, "banana" on 3.11+), so the doctor's first
-provocation seed reproduces the flake on every supported version — and random
-seeds fail ~50% of the time, so a 10-run baseline is virtually guaranteed to be
-MIXED. (Earlier this only held on 3.11+, which made the diagnosis flaky on 3.10:
-its seeds 0/1/2 all landed on passing elements, leaving provocation to two
-random seeds.)
 """
 
 from __future__ import annotations
 
 import pytest
 
-HASHSEED_FLAKY = '''\
-def test_first_fruit():
-    fruits = {"apple", "banana", "cherry", "date", "elderberry", "fig"}
-    first = next(iter(fruits))
-    assert first not in {"apple", "banana", "elderberry"}
-'''
+from _support import HASHSEED_FLAKY, pin_hashseed_samples
 
 STABLE = "def test_stable():\n    assert 1 + 1 == 2\n"
 
@@ -51,7 +37,8 @@ SUITE = (
 )
 
 
-def test_e2e_hashseed_diagnosis(run_doctor):
+def test_e2e_hashseed_diagnosis(run_doctor, tmp_path):
+    pin_hashseed_samples(tmp_path)
     proc, payload = run_doctor(HASHSEED_FLAKY, "test_corpus.py::test_first_fruit")
     assert payload is not None, proc.stdout + "\n" + proc.stderr
     assert payload["format"] == "flakedoctor-report"
@@ -67,7 +54,7 @@ def test_e2e_hashseed_diagnosis(run_doctor):
     cf = payload["stats"]["counterfactual"]
     assert cf is not None and cf["passed"] is True
     baseline = payload["stats"]["baseline"]
-    assert 0 < baseline["failed"] < baseline["runs"]
+    assert baseline["failed"] == 5 and baseline["runs"] == 10
     # The terminal block rendered and the run exited cleanly.
     assert "flakedoctor" in proc.stdout
     assert "DIAGNOSIS" in proc.stdout
